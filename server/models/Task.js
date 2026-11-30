@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const taskSchema = new mongoose.Schema(
@@ -11,9 +12,28 @@ const taskSchema = new mongoose.Schema(
             type: String,
             default: ""
         },
+        dueDate: {
+            type: Date,
+            default: null
+        },
+        priority: {
+            type: String,
+            enum: ["Low", "Medium", "High"],
+            default: "Low"
+        },
         completed: {
             type: Boolean,
             default: false
+        },
+        status: {
+            type: String,
+            enum: ["Pending", "In Progress", "Completed"],
+            default: "Pending"
+        },
+        user: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            required: true
         }
     },
     { timestamps: true }

@@ -1,7 +1,12 @@
+
 const express = require("express");
 const router = express.Router();
 
 const Task = require("../models/Task");
+const authMiddleware = require("../middleware/authMiddleware");
+
+// Protect all task routes
+router.use(authMiddleware);
 
 // Get all tasks
 router.get("/", async (req, res) => {
@@ -18,7 +23,12 @@ router.post("/", async (req, res) => {
     try {
         const task = new Task({
             title: req.body.title,
-            description: req.body.description
+            description: req.body.description,
+            dueDate: req.body.dueDate,
+            priority: req.body.priority,
+            completed: req.body.completed,
+            user: req.user.id
+
         });
 
         const savedTask = await task.save();

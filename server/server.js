@@ -5,6 +5,7 @@ require("dotenv").config();
 
 const connectDB = require("./db");
 const taskRoutes = require("./routes/taskRoutes");
+const authRoutes = require("./routes/authRoutes");
 
 const app = express();
 
@@ -12,8 +13,9 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Task Routes
+// Routes
 app.use("/api/tasks", taskRoutes);
+app.use("/api/auth", authRoutes);
 
 // Home route
 app.get("/", (req, res) => {
@@ -28,4 +30,6 @@ connectDB().then(() => {
     app.listen(PORT, () => {
         console.log(`Server running on port ${PORT}`);
     });
+}).catch((error) => {
+    console.error("Database connection failed:", error);
 });

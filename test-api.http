@@ -1,0 +1,38 @@
+
+### Get all tasks
+GET http://localhost:5000/api/tasks
+
+###
+
+### Add a new task
+POST http://localhost:5000/api/tasks
+Content-Type: application/json
+
+{
+  "title": "Complete MERN Project",
+  "description": "Testing task creation",
+  "dueDate": "2026-12-05",
+  "priority": "High",
+  "completed": false
+}
+
+
+
+### Register a new user
+POST http://localhost:5000/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Test User",
+  "email": "test@example.com",
+  "password": "TestPass123"
+}
+
+### Login user
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "password": "TestPass123"
+}
