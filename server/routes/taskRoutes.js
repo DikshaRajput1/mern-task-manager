@@ -8,67 +8,90 @@ const authMiddleware = require("../middleware/authMiddleware");
 // Protect all task routes
 router.use(authMiddleware);
 
-// Get all tasks
+// GET all tasks for logged-in user
 router.get("/", async (req, res) => {
     try {
-        const tasks = await Task.find();
+        const tasks = await Task.find({ user: req.user.id });
         res.json(tasks);
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        res.status(500).json({
+            message: "Error fetching tasks",
+            error: error.message
+        });
     }
 });
 
-// Add a new task
+// CREATE a new task
 router.post("/", async (req, res) => {
     try {
-        const task = new Task({
-            title: req.body.title,
-            description: req.body.description,
-            dueDate: req.body.dueDate,
-            priority: req.body.priority,
-            completed: req.body.completed,
+        const task = await Task.create({
+            ...req.body,
             user: req.user.id
-
         });
 
-        const savedTask = await task.save();
-        res.status(201).json(savedTask);
+        res.status(201).json(task);
     } catch (error) {
-        res.status(400).json({ message: error.message });
+        res.status(400).json({
+            message: "Error creating task",
+            error: error.message
+        });
     }
 });
 
-// Update a task
+// UPDATE a task
 router.put("/:id", async (req, res) => {
     try {
-        const updatedTask = await Task.findByIdAndUpdate(
-            req.params.id,
+        const updatedTask = await Task.findOneAndUpdate(
+            {
+                _id: req.params.id,
+                user: req.user.id
+            },
             req.body,
-            { new: true, runValidators: true }
+            {
+                new: true,
+                runValidators: true
+            }
         );
 
         if (!updatedTask) {
-            return res.status(404).json({ message: "Task not found" });
+            return res.status(404).json({
+                message: "Task not found"
+            });
         }
 
         res.json(updatedTask);
+
     } catch (error) {
-        res.status(400).json({ message: error.message });
+        res.status(400).json({
+            message: "Error updating task",
+            error: error.message
+        });
     }
 });
 
-// Delete a task
+// DELETE a task
 router.delete("/:id", async (req, res) => {
     try {
-        const deletedTask = await Task.findByIdAndDelete(req.params.id);
+        const deletedTask = await Task.findOneAndDelete({
+            _id: req.params.id,
+            user: req.user.id
+        });
 
         if (!deletedTask) {
-            return res.status(404).json({ message: "Task not found" });
+            return res.status(404).json({
+                message: "Task not found"
+            });
         }
 
-        res.json({ message: "Task deleted successfully" });
+        res.json({
+            message: "Task deleted successfully"
+        });
+
     } catch (error) {
-        res.status(400).json({ message: error.message });
+        res.status(500).json({
+            message: "Error deleting task",
+            error: error.message
+        });
     }
 });
 

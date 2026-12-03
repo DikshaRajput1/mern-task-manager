@@ -3,8 +3,8 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import './App.css';
 
-const API_URL = "http://localhost:5000/api/tasks";
-const AUTH_URL = "http://localhost:5000/api/auth";
+const API_URL = 'http://localhost:5000/api/tasks';
+const AUTH_URL = 'http://localhost:5000/api/auth';
 
 const getTaskStatus = (task) => {
   if (task.status) return task.status;
@@ -76,10 +76,89 @@ function App() {
     status: 'Pending'
   });
 
+  // WEATHER STATES
+  const [city, setCity] = useState('Helsinki');
+  const [weather, setWeather] = useState(null);
+  const [weatherLoading, setWeatherLoading] = useState(false);
+  const [weatherError, setWeatherError] = useState('');
+
   // JWT Authorization header
   const authConfig = {
     headers: {
       Authorization: `Bearer ${token}`
+    }
+  };
+
+  // WEATHER INTEGRATION
+  const fetchWeather = async (cityName = city) => {
+    if (!cityName.trim()) {
+      setWeatherError('Please enter a city name.');
+      return;
+    }
+
+    try {
+      setWeatherLoading(true);
+      setWeatherError('');
+      setWeather(null);
+
+      // Get city coordinates
+      const geoResponse = await axios.get(
+          'https://geocoding-api.open-meteo.com/v1/search',
+          {
+            params: {
+              name: cityName,
+              count: 1,
+              language: 'en',
+              format: 'json'
+            }
+          }
+      );
+
+      const location = geoResponse.data.results?.[0];
+
+      if (!location) {
+        setWeatherError('City not found. Please try another city.');
+        return;
+      }
+
+      // Get current weather
+      const weatherResponse = await axios.get(
+          'https://api.open-meteo.com/v1/forecast',
+          {
+            params: {
+              latitude: location.latitude,
+              longitude: location.longitude,
+              current: [
+                'temperature_2m',
+                'relative_humidity_2m',
+                'apparent_temperature',
+                'weather_code',
+                'wind_speed_10m'
+              ].join(','),
+              timezone: 'auto'
+            }
+          }
+      );
+
+      setWeather({
+        city: location.name,
+        country: location.country,
+        temperature: weatherResponse.data.current.temperature_2m,
+        feelsLike: weatherResponse.data.current.apparent_temperature,
+        humidity: weatherResponse.data.current.relative_humidity_2m,
+        windSpeed: weatherResponse.data.current.wind_speed_10m,
+        condition: getWeatherDescription(
+            weatherResponse.data.current.weather_code
+        )
+      });
+
+    } catch (error) {
+      console.error('Weather error:', error);
+      setWeatherError(
+          'Unable to load weather. Please try again.'
+      );
+    } finally {
+      setWeatherLoading(false);
     }
   };
 
@@ -119,9 +198,12 @@ function App() {
     }
   };
 
+
   // Fetch tasks
   const fetchTasks = async () => {
-    if (!token) {
+    const savedToken = localStorage.getItem('token');
+
+    if (!savedToken) {
       setTasks([]);
       setLoading(false);
       return;
@@ -129,11 +211,19 @@ function App() {
 
     try {
       setErrorMsg('');
-      const response = await axios.get(API_URL, authConfig);
+
+      const response = await axios.get(API_URL, {
+        headers: {
+          Authorization: `Bearer ${savedToken}`
+        }
+      });
+
       setTasks(response.data);
     } catch (error) {
       console.error('Error loading tasks:', error);
-      setErrorMsg('Unable to load tasks. Please login again if needed.');
+      setErrorMsg(
+          error.response?.data?.message || 'Unable to load tasks.'
+      );
     } finally {
       setLoading(false);
     }
@@ -142,6 +232,10 @@ function App() {
   useEffect(() => {
     setLoading(true);
     fetchTasks();
+
+    if (token) {
+      fetchWeather('Helsinki');
+    }
   }, [token]);
 
   // Close task form
@@ -292,6 +386,7 @@ function App() {
     setToken('');
     setUser(null);
     setTasks([]);
+    setWeather(null);
     setLoading(false);
     setErrorMsg('');
   };
@@ -455,6 +550,64 @@ function App() {
           {errorMsg && (
               <p className="empty-message">{errorMsg}</p>
           )}
+
+          {/* WEATHER SECTION */}
+          <section className="weather-section">
+            <h2>🌤️ Weather Information</h2>
+
+            <form
+                className="weather-search"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  fetchWeather(city);
+                }}
+            >
+              <input
+                  type="text"
+                  placeholder="Enter city name"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+              />
+
+              <button type="submit" disabled={weatherLoading}>
+                {weatherLoading ? 'Loading...' : 'Check Weather'}
+              </button>
+            </form>
+
+            {weatherLoading && (
+                <p>Loading weather information...</p>
+            )}
+
+            {weatherError && (
+                <p className="error">{weatherError}</p>
+            )}
+
+            {weather && (
+                <div className="weather-card">
+                  <h3>
+                    {weather.city}, {weather.country}
+                  </h3>
+
+                  <h1>{weather.temperature}°C</h1>
+
+                  <h3>{weather.condition}</h3>
+
+                  <div className="weather-details">
+                    <p>
+                      <strong>Feels Like:</strong> {weather.feelsLike}°C
+                    </p>
+
+                    <p>
+                      <strong>Humidity:</strong> {weather.humidity}%
+                    </p>
+
+                    <p>
+                      <strong>Wind Speed:</strong> {weather.windSpeed} km/h
+                    </p>
+                  </div>
+                </div>
+            )}
+          </section>
 
           <div className="stats">
             <div className="stat-card">
